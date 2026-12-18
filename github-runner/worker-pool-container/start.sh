@@ -53,9 +53,11 @@ if ! is_valid_repo "${GITHUB_REPO}"; then
   exit 1
 fi
 
+cd /home/runner
+
 GITHUB_REPO_URL="https://github.com/${GITHUB_REPO}"
 RUNNER_PREFIX="cloud-run-worker"
-RUNNER_SUFFIX="$(od -An -tx1 -N6 /dev/urandom | tr -d ' \n')"
+RUNNER_SUFFIX="$(od -An -tx1 -N6 /dev/urandom | tr -d '[:space:]')"
 RUNNER_NAME="${RUNNER_PREFIX}-${RUNNER_SUFFIX}"
 
 # Exchange the access token over stdin so it stays out of process arguments.
