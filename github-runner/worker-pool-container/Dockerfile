@@ -14,15 +14,25 @@
 
 
 # [START cloudrun_github_worker_pool_dockerfile]
-FROM ghcr.io/actions/actions-runner:2.332.0
+FROM ghcr.io/actions/actions-runner:2.339.1
 
-# Add scripts with right permissions.
+WORKDIR /home/runner
+
+# Remove passwordless sudo and extra groups, and keep the entrypoint root-owned.
+# Ubuntu's sudo package refuses removal without SUDO_FORCE_REMOVE when root has
+# no password.
 USER root
-# hadolint ignore=DL3045
-COPY start.sh start.sh
-RUN chmod +x start.sh
+COPY start.sh /usr/local/bin/start.sh
+RUN SUDO_FORCE_REMOVE=yes apt-get purge -y sudo \
+    && rm -rf /etc/sudoers /etc/sudoers.d \
+    && case " $(id -nG runner) " in *" sudo "*) deluser runner sudo ;; esac \
+    && case " $(id -nG runner) " in *" docker "*) deluser runner docker ;; esac \
+    && chmod 0700 /home/runner \
+    && chown root:root /usr/local/bin/start.sh \
+    && chmod 0755 /usr/local/bin/start.sh
 
-# Add start entrypoint with right permissions.
-USER runner
-ENTRYPOINT ["./start.sh"]
+# Drop back to the runner user (UID 1001) and use exec form so the entrypoint
+# is PID 1.
+USER 1001
+ENTRYPOINT ["/usr/local/bin/start.sh"]
 # [END cloudrun_github_worker_pool_dockerfile]
