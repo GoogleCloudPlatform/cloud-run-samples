@@ -64,9 +64,9 @@ COPY entrypoint.sh .
 RUN chmod +x entrypoint.sh
 
 # Create non-root user for security
-RUN addgroup --system app && adduser --system --ingroup app app
+RUN addgroup --system --gid 10001 app && adduser --system --uid 10001 --ingroup app app
 RUN chown -R app:app /workspace /tmp/transcode
-USER app
+USER 10001
 
 # Set the entrypoint to our new wrapper script
 ENTRYPOINT ["./entrypoint.sh"]
