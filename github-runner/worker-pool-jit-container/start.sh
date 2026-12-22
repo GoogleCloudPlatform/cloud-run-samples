@@ -60,21 +60,34 @@ if [[ -z "${ID_TOKEN}" ]] || (export LC_ALL=C && [[ "${ID_TOKEN}" == *[[:space:]
   exit 1
 fi
 
-# Pass the OIDC token over stdin so it stays out of process arguments.
-if ! RESPONSE="$(
+# Pass the OIDC token over stdin so it stays out of process arguments, and keep
+# the response in memory while still surfacing HTTP error diagnostics on failure.
+if ! RAW_RESPONSE="$(
   printf 'Authorization: Bearer %s\n' "${ID_TOKEN}" \
-    | curl -fsS --proto '=https' --tlsv1.2 --connect-timeout 10 --max-time 30 \
+    | curl -sS --proto '=https' --tlsv1.2 --connect-timeout 10 --max-time 30 \
+      -w '\n%{http_code}' \
       -X POST \
       -H "Content-Type: application/json" \
       -H @- \
       "${BROKER_BASE}/jit-config"
 )"; then
   unset ID_TOKEN
-  echo "error: failed to retrieve ephemeral JIT configuration from broker." >&2
+  echo "error: failed to communicate with JIT broker." >&2
   exit 1
 fi
 
 unset ID_TOKEN
+
+HTTP_CODE="${RAW_RESPONSE##*$'\n'}"
+RESPONSE="${RAW_RESPONSE%$'\n'*}"
+unset RAW_RESPONSE
+
+if [[ "${HTTP_CODE}" != "200" ]]; then
+  ERR_DETAIL="$(printf '%s' "${RESPONSE}" | head -c 256)"
+  unset RESPONSE
+  echo "error: JIT broker returned HTTP ${HTTP_CODE}: ${ERR_DETAIL}" >&2
+  exit 1
+fi
 
 RUNNER_NAME="$(printf '%s' "${RESPONSE}" | jq -er '.runner_name | select(type == "string" and length > 0)')"
 ENCODED_JIT_CONFIG="$(printf '%s' "${RESPONSE}" | jq -er '.encoded_jit_config | select(type == "string" and length > 0)')"
