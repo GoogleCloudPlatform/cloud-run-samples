@@ -345,8 +345,13 @@ func (b *broker) handleJITConfig(w http.ResponseWriter, r *http.Request) {
 	var tokenResp struct {
 		Token string `json:"token"`
 	}
-	if err := json.Unmarshal(tokenBody, &tokenResp); err != nil || tokenResp.Token == "" {
-		b.logger.Error("invalid installation token response")
+	if err := json.Unmarshal(tokenBody, &tokenResp); err != nil {
+		b.logger.Error("failed to unmarshal installation token response", "error", err)
+		http.Error(w, "upstream auth error", http.StatusBadGateway)
+		return
+	}
+	if tokenResp.Token == "" {
+		b.logger.Error("installation token response contained an empty token")
 		http.Error(w, "upstream auth error", http.StatusBadGateway)
 		return
 	}
@@ -373,8 +378,13 @@ func (b *broker) handleJITConfig(w http.ResponseWriter, r *http.Request) {
 	var ghJIT struct {
 		EncodedJITConfig string `json:"encoded_jit_config"`
 	}
-	if err := json.Unmarshal(jitBody, &ghJIT); err != nil || ghJIT.EncodedJITConfig == "" {
-		b.logger.Error("invalid JIT config response", "runner_name", runnerName)
+	if err := json.Unmarshal(jitBody, &ghJIT); err != nil {
+		b.logger.Error("failed to unmarshal JIT config response", "runner_name", runnerName, "error", err)
+		http.Error(w, "upstream jitconfig error", http.StatusBadGateway)
+		return
+	}
+	if ghJIT.EncodedJITConfig == "" {
+		b.logger.Error("JIT config response contained an empty encoded_jit_config", "runner_name", runnerName)
 		http.Error(w, "upstream jitconfig error", http.StatusBadGateway)
 		return
 	}

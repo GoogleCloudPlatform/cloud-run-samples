@@ -103,7 +103,12 @@ echo "Starting ephemeral JIT runner ${RUNNER_NAME}"
 # Replace PID 1 and pass JIT config via ACTIONS_RUNNER_INPUT_JITCONFIG so it
 # stays out of argv; Runner.Listener consumes and clears it before running jobs.
 exec env \
+  -u JIT_BROKER_URL \
+  -u BROKER_BASE \
+  -u METADATA_URL \
   -u ID_TOKEN \
+  -u RAW_RESPONSE \
+  -u HTTP_CODE \
   -u RESPONSE \
   -u ENCODED_JIT_CONFIG \
   RUNNER_MANUALLY_TRAP_SIG=1 \
