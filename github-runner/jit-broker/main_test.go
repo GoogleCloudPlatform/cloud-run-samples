@@ -80,6 +80,18 @@ func TestHandleJITConfigOrg(t *testing.T) {
 			if err := rsa.VerifyPKCS1v15(&key.PublicKey, crypto.SHA256, digest[:], sig); err != nil {
 				t.Fatalf("invalid JWT signature: %v", err)
 			}
+			// Verify iss claim is serialized as an integer.
+			payloadBytes, err := base64.RawURLEncoding.DecodeString(parts[1])
+			if err != nil {
+				t.Fatalf("decode JWT payload: %v", err)
+			}
+			var claims map[string]any
+			if err := json.Unmarshal(payloadBytes, &claims); err != nil {
+				t.Fatalf("unmarshal JWT claims: %v", err)
+			}
+			if iss, ok := claims["iss"].(float64); !ok || iss != 12345 {
+				t.Fatalf("expected numeric iss claim 12345, got %T (%v)", claims["iss"], claims["iss"])
+			}
 			if err := json.NewDecoder(r.Body).Decode(&gotTokenReq); err != nil {
 				t.Fatalf("decode access token request: %v", err)
 			}
@@ -103,7 +115,7 @@ func TestHandleJITConfigOrg(t *testing.T) {
 	b := &broker{
 		cfg: config{
 			apiURL:         ghServer.URL,
-			appID:          "12345",
+			appID:          12345,
 			installationID: "999",
 			org:            "example-org",
 			runnerGroupID:  2,
@@ -172,7 +184,7 @@ func TestHandleJITConfigRepo(t *testing.T) {
 	b := &broker{
 		cfg: config{
 			apiURL:         ghServer.URL,
-			appID:          "12345",
+			appID:          12345,
 			installationID: "777",
 			repo:           "example-org/example-repo",
 			runnerGroupID:  1,
@@ -211,7 +223,7 @@ func TestHandleJITConfigMethodAndErrors(t *testing.T) {
 	b := &broker{
 		cfg: config{
 			apiURL:         ghServer.URL,
-			appID:          "12345",
+			appID:          12345,
 			installationID: "999",
 			org:            "example-org",
 			runnerGroupID:  1,

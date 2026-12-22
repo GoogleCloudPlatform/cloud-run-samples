@@ -52,7 +52,7 @@ var (
 
 type config struct {
 	apiURL         string
-	appID          string
+	appID          int64
 	installationID string
 	org            string
 	port           string
@@ -90,9 +90,13 @@ func loadConfig() (config, error) {
 		}
 	}
 
-	appID := strings.TrimSpace(os.Getenv("GITHUB_APP_ID"))
-	if !validDigits.MatchString(appID) {
+	appIDRaw := strings.TrimSpace(os.Getenv("GITHUB_APP_ID"))
+	if !validDigits.MatchString(appIDRaw) {
 		return config{}, errors.New("GITHUB_APP_ID must be a numeric GitHub App ID")
+	}
+	appID, err := strconv.ParseInt(appIDRaw, 10, 64)
+	if err != nil || appID < 1 {
+		return config{}, errors.New("GITHUB_APP_ID must be a positive integer")
 	}
 
 	installID := strings.TrimSpace(os.Getenv("GITHUB_APP_INSTALLATION_ID"))
@@ -187,13 +191,15 @@ func loadRSAPrivateKey(path string) (*rsa.PrivateKey, error) {
 }
 
 func newGitHubHTTPClient() *http.Client {
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	if transport.TLSClientConfig == nil {
+		transport.TLSClientConfig = &tls.Config{}
+	}
+	transport.TLSClientConfig.MinVersion = tls.VersionTLS12
+
 	return &http.Client{
-		Timeout: 15 * time.Second,
-		Transport: &http.Transport{
-			TLSClientConfig: &tls.Config{
-				MinVersion: tls.VersionTLS12,
-			},
-		},
+		Timeout:   15 * time.Second,
+		Transport: transport,
 		// Refuse automatic redirects so bearer tokens are never forwarded to unexpected hosts.
 		CheckRedirect: func(*http.Request, []*http.Request) error {
 			return http.ErrUseLastResponse
@@ -259,7 +265,16 @@ func (b *broker) githubPost(ctx context.Context, path, token string, body any) (
 		return nil, err
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return nil, fmt.Errorf("github API %s returned HTTP %d", path, resp.StatusCode)
+		var ghErr struct {
+			Message string `json:"message"`
+		}
+		detail := strings.TrimSpace(string(respBody))
+		if err := json.Unmarshal(respBody, &ghErr); err == nil && ghErr.Message != "" {
+			detail = ghErr.Message
+		} else if len(detail) > 256 {
+			detail = detail[:256] + "..."
+		}
+		return nil, fmt.Errorf("github API %s returned HTTP %d: %s", path, resp.StatusCode, detail)
 	}
 	return respBody, nil
 }

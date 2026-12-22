@@ -22,8 +22,9 @@ WORKDIR /home/runner
 # no password.
 USER root
 COPY start.sh /usr/local/bin/start.sh
-RUN SUDO_FORCE_REMOVE=yes apt-get purge -y sudo \
-    && rm -rf /etc/sudoers /etc/sudoers.d \
+RUN apt-get update && apt-get install -y --no-install-recommends jq \
+    && SUDO_FORCE_REMOVE=yes apt-get purge -y sudo \
+    && rm -rf /var/lib/apt/lists/* /etc/sudoers /etc/sudoers.d \
     && case " $(id -nG runner) " in *" sudo "*) deluser runner sudo ;; esac \
     && case " $(id -nG runner) " in *" docker "*) deluser runner docker ;; esac \
     && chmod 0700 /home/runner \
