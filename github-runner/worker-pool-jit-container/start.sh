@@ -41,7 +41,7 @@ if ! is_valid_broker_url "${JIT_BROKER_URL}"; then
   exit 1
 fi
 
-cd /home/runner
+cd /home/runner || exit 1
 
 BROKER_BASE="${JIT_BROKER_URL%/}"
 METADATA_URL="http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/identity?audience=${BROKER_BASE}"
@@ -83,7 +83,7 @@ RESPONSE="${RAW_RESPONSE%$'\n'*}"
 unset RAW_RESPONSE
 
 if [[ "${HTTP_CODE}" != "200" ]]; then
-  ERR_DETAIL="$(printf '%s' "${RESPONSE}" | head -c 256)"
+  ERR_DETAIL="${RESPONSE:0:256}"
   unset RESPONSE
   echo "error: JIT broker returned HTTP ${HTTP_CODE}: ${ERR_DETAIL}" >&2
   exit 1
