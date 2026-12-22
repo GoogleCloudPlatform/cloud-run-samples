@@ -84,8 +84,11 @@ func loadConfig() (config, error) {
 		return config{}, fmt.Errorf("invalid GITHUB_ORG: %q", org)
 	}
 	if repo != "" {
-		repoName := repo[strings.IndexByte(repo, '/')+1:]
-		if !validRepo.MatchString(repo) || repoName == "." || repoName == ".." {
+		if !validRepo.MatchString(repo) {
+			return config{}, fmt.Errorf("invalid GITHUB_REPO; expected owner/repo")
+		}
+		_, repoName, _ := strings.Cut(repo, "/")
+		if repoName == "." || repoName == ".." {
 			return config{}, fmt.Errorf("invalid GITHUB_REPO; expected owner/repo")
 		}
 	}
@@ -225,7 +228,7 @@ func (b *broker) signAppJWT(now time.Time) (string, error) {
 	}
 	payload, err := json.Marshal(map[string]any{
 		"iat": now.Add(-30 * time.Second).Unix(),
-		"exp": now.Add(60 * time.Second).Unix(),
+		"exp": now.Add(5 * time.Minute).Unix(),
 		"iss": b.cfg.appID,
 	})
 	if err != nil {

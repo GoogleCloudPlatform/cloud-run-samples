@@ -119,7 +119,7 @@ Create and install a GitHub App on your target organization or repository:
      --subnet="${VPC_SUBNET}" \
      --vpc-egress=all-traffic \
      --set-secrets="/secrets/github-app-private-key=github-app-private-key:latest" \
-     --set-env-vars="GITHUB_ORG=your-org,GITHUB_APP_ID=123456,GITHUB_APP_INSTALLATION_ID=78901234,RUNNER_LABELS=self-hosted,cloud-run"
+     --set-env-vars="^;^GITHUB_ORG=your-org;GITHUB_APP_ID=123456;GITHUB_APP_INSTALLATION_ID=78901234;RUNNER_LABELS=self-hosted,cloud-run"
 
    gcloud run services add-iam-policy-binding jit-broker \
      --project="${PROJECT_ID}" --region="${REGION}" \
