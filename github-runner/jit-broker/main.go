@@ -337,7 +337,16 @@ func (b *broker) handleJITConfig(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Ignore caller-supplied input; org/repo, runner group, and labels are enforced server-side.
-	_, _ = io.Copy(io.Discard, io.LimitReader(r.Body, 4096))
+	r.Body = http.MaxBytesReader(w, r.Body, 4096)
+	if _, err := io.Copy(io.Discard, r.Body); err != nil {
+		var maxBytesErr *http.MaxBytesError
+		if errors.As(err, &maxBytesErr) {
+			http.Error(w, "request body too large", http.StatusRequestEntityTooLarge)
+			return
+		}
+		http.Error(w, "invalid request body", http.StatusBadRequest)
+		return
+	}
 
 	appJWT, err := b.signAppJWT(time.Now().UTC())
 	if err != nil {

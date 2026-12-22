@@ -89,8 +89,12 @@ if [[ "${HTTP_CODE}" != "200" ]]; then
   exit 1
 fi
 
-RUNNER_NAME="$(printf '%s' "${RESPONSE}" | jq -er '.runner_name | select(type == "string" and length > 0)')"
-ENCODED_JIT_CONFIG="$(printf '%s' "${RESPONSE}" | jq -er '.encoded_jit_config | select(type == "string" and length > 0)')"
+if ! RUNNER_NAME="$(printf '%s' "${RESPONSE}" | jq -er '.runner_name | select(type == "string" and length > 0)')" \
+  || ! ENCODED_JIT_CONFIG="$(printf '%s' "${RESPONSE}" | jq -er '.encoded_jit_config | select(type == "string" and length > 0)')"; then
+  unset RESPONSE
+  echo "error: JIT broker response is missing or invalid 'runner_name' or 'encoded_jit_config'." >&2
+  exit 1
+fi
 unset RESPONSE
 
 if (export LC_ALL=C && [[ "${ENCODED_JIT_CONFIG}" == *[[:space:][:cntrl:]]* ]]); then
